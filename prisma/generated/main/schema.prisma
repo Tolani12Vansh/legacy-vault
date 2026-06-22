@@ -1,0 +1,42 @@
+datasource db {
+  provider = "mongodb"
+}
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "library"
+  output     = "./generated/main"
+}
+
+model User {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  name             String?
+  email            String   @unique
+  passwordHash     String
+  lastActive       DateTime @default(now())
+  deadManTimerDays Int      @default(90) // Default 3 months
+  isExpired        Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  trustedContacts TrustedContact[]
+  vaultItems      VaultItem[]
+}
+
+model TrustedContact {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  createdAt DateTime @default(now())
+}
+
+model VaultItem {
+  id                    String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId                String   @db.ObjectId
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encryptedData         String // The cipher text
+  encryptedSymmetricKey String // Key encrypted for trusted contact
+  createdAt             DateTime @default(now())
+}
